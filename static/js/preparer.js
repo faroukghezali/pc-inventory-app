@@ -11,7 +11,7 @@ async function handleStartPreparation() {
     return;
   }
 
-  const modal = document.getElementById('aiAssistantModal');
+  const modal = document.getElementById('pcPreparationModal');
   const body  = document.getElementById('aiModalBody');
   if (!modal || !body) return;
 
@@ -421,14 +421,14 @@ function finishAndReload() {
 }
 
 function closeAIModal() {
-  const modal = document.getElementById('aiAssistantModal');
+  const modal = document.getElementById('pcPreparationModal');
   if (modal) modal.classList.add('hidden');
   document.body.style.overflow = '';
 }
 
 // ── Event Listener Setup ───────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-  const modal = document.getElementById('aiAssistantModal');
+  const modal = document.getElementById('pcPreparationModal');
   if (modal) {
     modal.addEventListener('click', (e) => {
       if (e.target === modal) closeAIModal();
