@@ -1,7 +1,7 @@
 """
 Flask Application Factory
 """
-from flask import Flask
+from flask import Flask  # type: ignore[import-not-found]
 from .config import Config
 from .models.database import close_db, init_db
 

@@ -45,6 +45,7 @@ def init_db():
             fan                TEXT    UNIQUE,
             sn                 TEXT,
             statut             TEXT,
+            type_systeme       TEXT,
             assignment_number  INTEGER NOT NULL DEFAULT 0,
             last_recipient     TEXT,
             username           TEXT,
@@ -179,6 +180,7 @@ def init_db():
     if 'email' not in user_columns:
         conn.execute('ALTER TABLE app_users ADD COLUMN email TEXT')
     new_cols = [
+        ('type_systeme',       'TEXT'),
         ('disque_dur',         'TEXT'),
         ('etat_clavier',       'TEXT'),
         ('systeme_operateur',  'TEXT'),
@@ -284,7 +286,7 @@ def insert_item(model_slug, model_name, fan, sn, statut,
                 username, code_user, license_num, obs,
                 disque_dur=None, etat_clavier=None, systeme_operateur=None,
                 etat_ecran=None, batterie=None, ram=None, ports_usb=None,
-                pave_tactile=None):
+                pave_tactile=None, type_systeme=None):
     # Automatic Component Status: Créé or Free PCs are new/fully functional
     if statut in ('Créé', 'Free'):
         disque_dur = 'Oui'
@@ -299,10 +301,10 @@ def insert_item(model_slug, model_name, fan, sn, statut,
     db = get_db()
     db.execute('''
         INSERT INTO inventory
-            (model_slug, model_name, fan, sn, statut, username, code_user, license_num, obs,
+            (model_slug, model_name, fan, sn, statut, type_systeme, username, code_user, license_num, obs,
              disque_dur, etat_clavier, systeme_operateur, etat_ecran, batterie, ram, ports_usb, pave_tactile)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ''', (model_slug, model_name, fan, sn, statut, username, code_user, license_num, obs,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', (model_slug, model_name, fan, sn, statut, type_systeme, username, code_user, license_num, obs,
           disque_dur, etat_clavier, systeme_operateur, etat_ecran, batterie, ram, ports_usb, pave_tactile))
     db.commit()
 
@@ -311,7 +313,7 @@ def update_item(db_id, model_slug, model_name, fan, sn, statut,
                 username, code_user, license_num, obs,
                 disque_dur=None, etat_clavier=None, systeme_operateur=None,
                 etat_ecran=None, batterie=None, ram=None, ports_usb=None,
-                pave_tactile=None):
+                pave_tactile=None, type_systeme=None):
     """Update all information for an existing computer record."""
     if statut in ('Créé', 'Free'):
         disque_dur = 'Oui'
@@ -331,6 +333,7 @@ def update_item(db_id, model_slug, model_name, fan, sn, statut,
             fan = ?,
             sn = ?,
             statut = ?,
+            type_systeme = ?,
             username = ?,
             code_user = ?,
             license_num = ?,
@@ -344,7 +347,7 @@ def update_item(db_id, model_slug, model_name, fan, sn, statut,
             ports_usb = ?,
             pave_tactile = ?
         WHERE id = ?
-    ''', (model_slug, model_name, fan, sn, statut, username, code_user, license_num, obs,
+    ''', (model_slug, model_name, fan, sn, statut, type_systeme, username, code_user, license_num, obs,
           disque_dur, etat_clavier, systeme_operateur, etat_ecran, batterie, ram, ports_usb, pave_tactile, db_id))
     db.commit()
 

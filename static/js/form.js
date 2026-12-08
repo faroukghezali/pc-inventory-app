@@ -6,7 +6,7 @@
 const FIELD_RULES = {
   '':                         [],
   'En stock':                 ['model', 'fan', 'sn', 'hw-details', 'obs'],
-  'Affecter':                 ['model', 'fan', 'sn', 'username', 'code-user', 'licence', 'obs', 'hw-details'],
+  'Affecter':                 ['model', 'fan', 'sn', 'username', 'code-user', 'licence', 'obs', 'hw-details', 'system-type'],
   'Créé':                     ['model', 'fan', 'username', 'code-user'],
   'Free':                     ['model', 'quantity', 'sn'],
   'Utilisation hors domaine': ['model', 'fan', 'sn', 'hw-details', 'obs'],
@@ -15,7 +15,7 @@ const FIELD_RULES = {
 const ALL_FIELDS = [
   'model', 'quantity', 'fan', 'sn',
   'username', 'code-user', 'licence', 'obs',
-  'hw-details',
+  'hw-details', 'system-type',
 ];
 
 function applyStatutVisibility() {
@@ -45,6 +45,10 @@ function applyStatutVisibility() {
   if (fanInput) {
     fanInput.required = statut === 'Créé';
     fanInput.closest('div')?.querySelector('.required')?.classList.toggle('hidden', statut !== 'Créé');
+  }
+  const systemTypeSelect = document.querySelector('#field-system-type select');
+  if (systemTypeSelect) {
+    systemTypeSelect.required = statut === 'Affecter';
   }
 }
 

@@ -32,7 +32,7 @@
                 <div class="accessories-menu">
                     <a href="#" class="accessories-trigger" onclick="return false;">Accessoires</a>
                     <div class="accessories-dropdown">
-                        {% for slug, label in [('disque-sauvegarde', 'Disque sauvegarde'), ('casques', 'Casques'), ('clavier', 'Clavier'), ('souris', 'Souris'), ('telephones', 'Téléphones')] %}
+                        {% for slug, label in [('disque-sauvegarde', 'Disque sauvegarde'), ('casques', 'Casques'), ('clavier', 'Clavier'), ('souris', 'Souris'), ('telephones', 'Téléphones'), ('sacoche', 'Sacoche')] %}
                         <a href="{{ url_for('inventory.accessory_page', category=slug) }}">{{ label }}</a>
                         {% endfor %}
                         <a href="{{ url_for('inventory.accessory_page', category='sim-cards') }}">SIM Cards</a>

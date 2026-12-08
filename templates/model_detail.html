@@ -97,6 +97,7 @@
                     <th>FAN</th>
                     <th>SN</th>
                     <th>Statut</th>
+                    <th>Type de système</th>
                     <th>Utilisateur</th>
                     <th>Code User</th>
                     <th>Licence</th>
@@ -133,6 +134,13 @@
                         <span class="badge {{ bc }}">{{ row['Statut'] }}</span>
                         {% else %}—{% endif %}
                     </td>
+                    <td style="text-align:center;">
+                        {% if row['type_systeme'] == 'PSAV3' %}
+                        <span class="system-type-indicator system-type-psav3" title="PSAV3" aria-label="PSAV3">PSAV3</span>
+                        {% elif row['type_systeme'] == 'StellOne' %}
+                        <span class="system-type-indicator system-type-stellone" title="StellaOne" aria-label="StellaOne">StellaOne</span>
+                        {% else %}—{% endif %}
+                    </td>
                     <td>{{ row["Nom d'utilisateur"] if row["Nom d'utilisateur"] else '—' }}</td>
                     <td>{{ row['Code User'] if row['Code User'] else '—' }}</td>
                     <td>{{ row['N° Licence'] if row['N° Licence'] else '—' }}</td>
@@ -148,7 +156,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="9" style="padding:2.5rem 1rem;text-align:center;" class="text-muted">
+                    <td colspan="10" style="padding:2.5rem 1rem;text-align:center;" class="text-muted">
                         Aucun ordinateur trouvé pour ce modèle.
                     </td>
                 </tr>

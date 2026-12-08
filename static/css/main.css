@@ -516,6 +516,9 @@ main {
 .row-affecter  { background-color: #f0f9ff; border-bottom: 1px solid #e0f2fe; } /* Pastel soft blue */
 .row-cree      { background-color: #f0fdf4; border-bottom: 1px solid #dcfce7; } /* Pastel soft green */
 
+.system-type-indicator { display:inline-block; font-size:0.85rem; font-weight:700; line-height:1.55rem; white-space:nowrap; }
+.system-type-psav3 { color:#dc2626; }
+.system-type-stellone { color:#2563eb; }
 .inv-table tbody tr { transition: filter 0.15s ease, background-color 0.15s ease; cursor: pointer; }
 .inv-table tbody tr:hover { filter: brightness(0.975); }
 

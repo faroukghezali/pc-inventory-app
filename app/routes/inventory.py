@@ -404,6 +404,8 @@ def _decharge_docx(record, issued, categories, today):
             description = f"{categories.get(accessory['category'], accessory['category'])} {accessory['brand']}"
             if accessory['phone_model']:
                 description += f" {accessory['phone_model']}"
+            if accessory['category'] == 'sacoche' and accessory['technical_details']:
+                description += f" - {accessory['technical_details']}"
             if accessory['serial_number']:
                 description += f" · SN {accessory['serial_number']}"
         parts.append(paragraph(f'•  {description}', after=180))
@@ -668,6 +670,7 @@ ACCESSORY_CATEGORIES = {
     'sim-cards': 'SIM Cards',
     'disque-sauvegarde': 'Disque sauvegarde', 'casques': 'Casques',
     'clavier': 'Clavier', 'souris': 'Souris', 'telephones': 'Téléphones',
+    'sacoche': 'Sacoche',
 }
 
 
@@ -709,16 +712,21 @@ def accessory_add(category):
     brand = request.form.get('brand', '').strip()
     is_phone = category == 'telephones'
     is_sim = category == 'sim-cards'
+    is_bag = category == 'sacoche'
     accessory_type = 'Téléphone' if is_phone else request.form.get('accessory_type', '')
     serial_number = request.form.get('serial_number', '').strip() or None
     if is_sim:
         accessory_type = 'SIM Card'
+    elif is_bag:
+        accessory_type = 'Sacoche'
     phone_model = request.form.get('phone_model', '').strip() if is_phone else None
     ram = request.form.get('ram', '').strip() if is_phone else None
     storage = request.form.get('storage', '').strip() if is_phone else None
     technical_details = request.form.get('technical_details', '').strip() if is_phone else None
     if is_sim:
         technical_details = request.form.get('technical_details', '').strip()
+    elif is_bag:
+        technical_details = request.form.get('condition', '').strip()
     try:
         quantity = int(request.form.get('quantity', '0'))
     except ValueError:
@@ -728,13 +736,16 @@ def accessory_add(category):
         len(technical_details) > 500 or (serial_number and quantity != 1)
     )
     invalid_sim = is_sim and (not brand or not serial_number or len(serial_number) > 40 or not technical_details or len(technical_details) > 120 or quantity < 1 or quantity > 10000)
-    if not brand or len(brand) > 100 or (not is_phone and not is_sim and accessory_type not in {'USB/type-C', 'Bleutooth', 'USB', 'Type-C'}) or invalid_phone or invalid_sim or (not is_sim and (quantity < 1 or quantity > 10000)):
+    invalid_bag = is_bag and (not technical_details or len(technical_details) > 100)
+    if not brand or len(brand) > 100 or (not is_phone and not is_sim and not is_bag and accessory_type not in {'USB/type-C', 'Bleutooth', 'USB', 'Type-C'}) or invalid_phone or invalid_sim or invalid_bag or (not is_sim and (quantity < 1 or quantity > 10000)):
         if invalid_phone and serial_number and quantity != 1:
             flash('Pour saisir un numéro de série, la quantité doit être égale à 1.', 'error')
         elif invalid_sim:
             flash('Renseignez le modèle SIM, le numéro de téléphone et le forfait.', 'error')
         elif invalid_phone:
             flash('Renseignez le modèle du téléphone et vérifiez les limites des champs.', 'error')
+        elif invalid_bag:
+            flash('Saisissez une marque et une condition pour la sacoche.', 'error')
         else:
             flash('Saisissez une marque et une quantité entre 1 et 10 000.', 'error')
     else:
@@ -755,18 +766,24 @@ def accessory_update(category):
     serial_number = request.form.get('serial_number', '').strip() or None
     is_phone = category == 'telephones'
     is_sim = category == 'sim-cards'
+    is_bag = category == 'sacoche'
     if is_sim:
         accessory_type = 'SIM Card'
+    elif is_bag:
+        accessory_type = 'Sacoche'
     phone_model = request.form.get('phone_model', '').strip() if is_phone else None
     ram = request.form.get('ram', '').strip() if is_phone else None
     storage = request.form.get('storage', '').strip() if is_phone else None
     technical_details = request.form.get('technical_details', '').strip() if is_phone else None
     if is_sim:
         technical_details = request.form.get('technical_details', '').strip()
+    elif is_bag:
+        technical_details = request.form.get('condition', '').strip()
     invalid_phone = is_phone and (not phone_model or len(phone_model) > 100 or len(ram) > 60 or len(storage) > 60 or len(technical_details) > 500)
     invalid_sim = is_sim and (not brand or not serial_number or len(serial_number) > 40 or not technical_details or len(technical_details) > 120)
-    if not accessory_category_name(category) or not item_id or not brand or len(brand) > 100 or invalid_phone or invalid_sim or (not is_phone and not is_sim and accessory_type not in {'USB/type-C', 'Bleutooth', 'USB', 'Type-C'}):
-        flash('Marque invalide.', 'error')
+    invalid_bag = is_bag and (not technical_details or len(technical_details) > 100)
+    if not accessory_category_name(category) or not item_id or not brand or len(brand) > 100 or invalid_phone or invalid_sim or invalid_bag or (not is_phone and not is_sim and not is_bag and accessory_type not in {'USB/type-C', 'Bleutooth', 'USB', 'Type-C'}):
+        flash('Saisissez une marque et une condition pour la sacoche.' if invalid_bag else 'Marque invalide.', 'error')
     elif is_sim:
         get_db().execute('''UPDATE accessories SET brand = ?, accessory_type = 'SIM Card', serial_number = ?, technical_details = ?
             WHERE id = ? AND category = ? AND discharge_id IS NULL''',
@@ -780,6 +797,12 @@ def accessory_update(category):
             (brand, serial_number, phone_model, ram, storage, technical_details, item_id, category))
         get_db().commit()
         flash('Téléphone modifié.', 'success')
+    elif is_bag:
+        get_db().execute('''UPDATE accessories SET brand = ?, accessory_type = 'Sacoche', technical_details = ?
+            WHERE id = ? AND category = ? AND discharge_id IS NULL''',
+            (brand, technical_details, item_id, category))
+        get_db().commit()
+        flash('Sacoche modifiée.', 'success')
     else:
         get_db().execute('UPDATE accessories SET brand = ?, accessory_type = ?, serial_number = ? WHERE id = ? AND category = ? AND discharge_id IS NULL', (brand, accessory_type, serial_number, item_id, category))
         get_db().commit()
@@ -804,7 +827,7 @@ def discharge_index():
         COALESCE(d.recipient_name, i.username) AS display_user,
         COALESCE(d.recipient_code, i.code_user) AS display_code,
         i.id AS computer_id, i.fan, i.model_name,
-        GROUP_CONCAT(CASE WHEN di.category = 'sim-cards' THEN 'SIM Cards' WHEN di.category = 'telephones' THEN 'Téléphone' ELSE di.category END || ': ' || di.brand || CASE WHEN di.phone_model IS NOT NULL THEN ' ' || di.phone_model ELSE '' END || CASE WHEN di.category = 'sim-cards' THEN ' - ' || COALESCE(di.serial_number, '') || ' - ' || COALESCE(di.technical_details, '') ELSE '' END || CASE WHEN di.category = 'telephones' AND di.serial_number IS NOT NULL THEN ' · SN ' || di.serial_number ELSE '' END, ', ') AS taken_items
+        GROUP_CONCAT(CASE WHEN di.category = 'sim-cards' THEN 'SIM Cards' WHEN di.category = 'telephones' THEN 'Téléphone' WHEN di.category = 'sacoche' THEN 'Sacoche' ELSE di.category END || ': ' || di.brand || CASE WHEN di.phone_model IS NOT NULL THEN ' ' || di.phone_model ELSE '' END || CASE WHEN di.category = 'sim-cards' THEN ' - ' || COALESCE(di.serial_number, '') || ' - ' || COALESCE(di.technical_details, '') WHEN di.category = 'sacoche' THEN ' - ' || COALESCE(di.technical_details, '') ELSE '' END || CASE WHEN di.category = 'telephones' AND di.serial_number IS NOT NULL THEN ' · SN ' || di.serial_number ELSE '' END, ', ') AS taken_items
         FROM discharges d JOIN inventory i ON i.id=d.computer_id
         LEFT JOIN discharge_items di ON di.discharge_id=d.id AND di.returned_at IS NULL
         WHERE di.id IS NOT NULL OR (d.document_type = 'computer' AND i.statut IN ('Affecter', 'Utilisation hors domaine'))
@@ -824,7 +847,7 @@ def restitution_index():
         COALESCE(r.recipient_code, i.code_user,
             (SELECT d.recipient_code FROM discharges d WHERE d.computer_id=r.computer_id ORDER BY d.id DESC LIMIT 1)) AS display_code,
         r.computer_returned, i.fan,
-        GROUP_CONCAT(CASE WHEN ri.category = 'sim-cards' THEN 'SIM Cards' WHEN ri.category = 'telephones' THEN 'Téléphone' ELSE ri.category END || ': ' || ri.brand || CASE WHEN ri.phone_model IS NOT NULL THEN ' ' || ri.phone_model ELSE '' END || CASE WHEN ri.category = 'sim-cards' THEN ' - ' || COALESCE(ri.serial_number, '') || ' - ' || COALESCE(ri.technical_details, '') ELSE '' END, ', ') AS returned_items
+        GROUP_CONCAT(CASE WHEN ri.category = 'sim-cards' THEN 'SIM Cards' WHEN ri.category = 'telephones' THEN 'Téléphone' WHEN ri.category = 'sacoche' THEN 'Sacoche' ELSE ri.category END || ': ' || ri.brand || CASE WHEN ri.phone_model IS NOT NULL THEN ' ' || ri.phone_model ELSE '' END || CASE WHEN ri.category = 'sim-cards' THEN ' - ' || COALESCE(ri.serial_number, '') || ' - ' || COALESCE(ri.technical_details, '') WHEN ri.category = 'sacoche' THEN ' - ' || COALESCE(ri.technical_details, '') ELSE '' END, ', ') AS returned_items
         FROM restitutions r JOIN inventory i ON i.id=r.computer_id
         LEFT JOIN restitution_items ri ON ri.restitution_id=r.id
         GROUP BY r.id ORDER BY r.id DESC""").fetchall()
@@ -842,6 +865,7 @@ def discharge_document(item_id):
         'sim-cards': 'SIM Cards',
         'casques': 'Casque', 'souris': 'Souris', 'clavier': 'Clavier',
         'disque-sauvegarde': 'Disque de sauvegarde', 'telephones': 'Téléphone',
+        'sacoche': 'Sacoche',
     }
     accessories = {}
     for slug, label in categories.items():
@@ -851,7 +875,10 @@ def discharge_document(item_id):
                 FROM accessories WHERE category = ? ORDER BY brand COLLATE NOCASE, phone_model COLLATE NOCASE, id''', (slug,)).fetchall()
         else:
             accessories[slug] = get_db().execute('''SELECT brand, COUNT(*) AS total_quantity,
-                SUM(CASE WHEN discharge_id IS NULL THEN 1 ELSE 0 END) AS available_quantity
+                SUM(CASE WHEN discharge_id IS NULL THEN 1 ELSE 0 END) AS available_quantity,
+                (SELECT technical_details FROM accessories AS first
+                    WHERE first.category = accessories.category AND first.brand = accessories.brand AND first.discharge_id IS NULL
+                    ORDER BY first.id LIMIT 1) AS technical_details
                 FROM accessories WHERE category = ? GROUP BY brand ORDER BY brand COLLATE NOCASE''', (slug,)).fetchall()
     return render_template('discharge.html', item=item, accessories=accessories, categories=categories, today=date.today().strftime('%d/%m/%Y'))
 
@@ -862,7 +889,7 @@ def discharge_confirm(item_id):
     if not item or item.get('statut') not in {'Affecter', 'Utilisation hors domaine'}:
         flash('Ordinateur non admissible pour une décharge.', 'error')
         return redirect(url_for('inventory.discharge_index'))
-    categories = ['casques', 'souris', 'clavier', 'disque-sauvegarde', 'telephones', 'sim-cards']
+    categories = ['casques', 'souris', 'clavier', 'disque-sauvegarde', 'telephones', 'sim-cards', 'sacoche']
     db = get_db()
     discharge_id = None
     saved = False
@@ -912,7 +939,7 @@ def accessory_discharge(item_id):
         return redirect(url_for('inventory.discharge_index'))
     stock = get_db().execute('''SELECT id, category, brand, accessory_type, serial_number, phone_model, ram, storage, technical_details FROM accessories
         WHERE discharge_id IS NULL ORDER BY category, brand COLLATE NOCASE, id''').fetchall()
-    labels = {'casques': 'Casque', 'souris': 'Souris', 'clavier': 'Clavier', 'disque-sauvegarde': 'Disque de sauvegarde', 'telephones': 'Téléphone'}
+    labels = {'casques': 'Casque', 'souris': 'Souris', 'clavier': 'Clavier', 'disque-sauvegarde': 'Disque de sauvegarde', 'telephones': 'Téléphone', 'sacoche': 'Sacoche'}
     labels['sim-cards'] = 'SIM Cards'
     return render_template('accessory_discharge.html', item=item, stock=stock, categories=labels, today=date.today().strftime('%d/%m/%Y'))
 
@@ -966,7 +993,7 @@ def discharge_record_document(discharge_id):
         flash('Cette décharge est introuvable.', 'error')
         return redirect(url_for('inventory.discharge_index'))
     issued = db.execute('SELECT category, brand, serial_number, phone_model, ram, storage, technical_details FROM discharge_items WHERE discharge_id=? ORDER BY id', (discharge_id,)).fetchall()
-    categories = {'casques': 'Casque', 'souris': 'Souris', 'clavier': 'Clavier', 'disque-sauvegarde': 'Disque de sauvegarde', 'telephones': 'Téléphone'}
+    categories = {'casques': 'Casque', 'souris': 'Souris', 'clavier': 'Clavier', 'disque-sauvegarde': 'Disque de sauvegarde', 'telephones': 'Téléphone', 'sacoche': 'Sacoche'}
     categories['sim-cards'] = 'SIM Cards'
     html = render_template('discharge_record.html', record=record, issued=issued, categories=categories,
                            today=date.today().strftime('%d/%m/%Y'))
@@ -1066,6 +1093,7 @@ def ai_inventory_analysis():
         'casques': 'Casque',
         'telephones': 'Téléphone',
         'disque-sauvegarde': 'Disque de sauvegarde',
+        'sacoche': 'Sacoche',
     }
     people = {}
 
@@ -1104,7 +1132,7 @@ def ai_inventory_analysis():
         di.category, di.returned_at
         FROM discharges d JOIN inventory i ON i.id = d.computer_id
         JOIN discharge_items di ON di.discharge_id = d.id
-        WHERE di.category IN ('casques', 'telephones', 'disque-sauvegarde')''').fetchall()
+        WHERE di.category IN ('casques', 'telephones', 'disque-sauvegarde', 'sacoche')''').fetchall()
     for row in issued_rows:
         name = row['recipient_name'] or row['current_name']
         code = row['recipient_code'] or row['current_code']
@@ -1120,7 +1148,7 @@ def ai_inventory_analysis():
         i.username AS current_name, i.code_user AS current_code, i.fan, ri.category, COUNT(*) AS quantity
         FROM restitutions r JOIN inventory i ON i.id = r.computer_id
         JOIN restitution_items ri ON ri.restitution_id = r.id
-        WHERE ri.category IN ('casques', 'telephones', 'disque-sauvegarde')
+        WHERE ri.category IN ('casques', 'telephones', 'disque-sauvegarde', 'sacoche')
         GROUP BY r.id, ri.category''').fetchall()
     for row in returned_rows:
         name = row['recipient_name'] or row['current_name']
@@ -1189,6 +1217,7 @@ def ai_inventory_analysis():
     category_labels = {
         'casques': 'Casques', 'souris': 'Souris', 'clavier': 'Claviers',
         'disque-sauvegarde': 'Disques de sauvegarde', 'telephones': 'Téléphones',
+        'sacoche': 'Sacoche',
     }
     low_stock_items = [{
         'name': ' · '.join(filter(None, [
@@ -1236,6 +1265,7 @@ def equipment_dashboard():
             ('clavier', 'Claviers'),
             ('disque-sauvegarde', 'Disques de sauvegarde'),
             ('telephones', 'Téléphones'),
+            ('sacoche', 'Sacoche'),
         ]
     ]
     accessory_categories = known_categories + [{
@@ -1397,6 +1427,7 @@ def model_detail(slug):
         'FAN':               r['fan'],
         'SN':                r['sn'],
         'Statut':            r['statut'],
+        'type_systeme':      r['type_systeme'],
         "Nom d'utilisateur": r['username'],
         'Code User':         r['code_user'],
         'N° Licence':        r['license_num'],
@@ -1457,6 +1488,13 @@ def add_item():
         model_name = request.form.get('model_name', '').strip()
         statut     = request.form.get('statut', '').strip()
         slug       = model_name.lower().replace(' ', '-')
+        type_systeme = request.form.get('type_systeme', '').strip() or None
+
+        if statut == 'Affecter' and type_systeme not in {'PSAV3', 'StellOne'}:
+            flash('Veuillez sélectionner un type de système valide.', 'error')
+            return render_template('add_item.html', form_data=request.form)
+        if statut != 'Affecter':
+            type_systeme = None
 
         fan = request.form.get('fan', '').strip() or None
         if statut == 'Créé' and not fan:
@@ -1507,6 +1545,7 @@ def add_item():
             disque_dur, etat_clavier, systeme_operateur,
             etat_ecran, batterie, ram, ports_usb,
             pave_tactile=pave_tactile,
+            type_systeme=type_systeme,
         )
         if statut == 'Affecter':
             item_id = get_db().execute('SELECT last_insert_rowid()').fetchone()[0]
@@ -1531,6 +1570,15 @@ def edit_item(db_id):
         model_name = request.form.get('model_name', '').strip()
         statut     = request.form.get('statut', '').strip()
         slug       = model_name.lower().replace(' ', '-')
+        type_systeme = request.form.get('type_systeme', '').strip() or None
+
+        if statut == 'Affecter' and type_systeme not in {'PSAV3', 'StellOne'}:
+            flash('Veuillez sélectionner un type de système valide.', 'error')
+            form_data = dict(item)
+            form_data.update(request.form)
+            return render_template('edit_item.html', item=form_data)
+        if statut != 'Affecter':
+            type_systeme = None
 
         # ── FAN uniqueness check (excluding current item) ────────────────
         fan = request.form.get('fan', '').strip() or None
@@ -1584,6 +1632,7 @@ def edit_item(db_id):
             disque_dur, etat_clavier, systeme_operateur,
             etat_ecran, batterie, ram, ports_usb,
             pave_tactile=pave_tactile,
+            type_systeme=type_systeme,
         )
         if statut in {'Affecter', 'Utilisation hors domaine'} and (
             item.get('statut') not in {'Affecter', 'Utilisation hors domaine'}

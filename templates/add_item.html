@@ -50,6 +50,15 @@
                 </select>
             </div>
 
+            <div id="field-system-type" class="hidden">
+                <label class="form-label">Type de système <span class="required">*</span></label>
+                <select name="type_systeme" class="form-select">
+                    <option value="" disabled {% if not form_data.get('type_systeme') %}selected{% endif %}>— Choisir un type de système —</option>
+                    <option value="PSAV3" {% if form_data.get('type_systeme') == 'PSAV3' %}selected{% endif %}>PSAV3</option>
+                    <option value="StellOne" {% if form_data.get('type_systeme') == 'StellOne' %}selected{% endif %}>StellOne</option>
+                </select>
+            </div>
+
             <!-- ② MODÈLE -->
             <div id="field-model" class="hidden">
                 <label class="form-label">Modèle (ex: HP 6-GI1-14) <span class="required">*</span></label>
